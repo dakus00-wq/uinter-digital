@@ -37,10 +37,12 @@ onAuthStateChanged(auth,async u=>{
   const key="primed_"+u.uid;if(localStorage.getItem(key))await disableNetwork(db); // hors ligne par défaut : synchro manuelle uniquement
   try{const s=await getDoc(doc(db,"users",u.uid));me=s.exists()?{uid:u.uid,...s.data()}:null}catch(e){me=null}
   if(!me||!me.actif){me=null;msg="Profil introuvable ou inactif. La première connexion doit se faire avec Internet.";return render()}
-  (me.villages||[]).forEach(v=>unsubs.push(onSnapshot(query(collection(db,"producteurs"),where("village","==",v)),{includeMetadataChanges:true},s=>{
+  const vs=(me.villages||[]).filter(Boolean);
+  if(!["agent","superviseur"].includes(me.role)){await enableNetwork(db);return render()}
+  vs.forEach(v=>unsubs.push(onSnapshot(query(collection(db,"producteurs"),where("village","==",v)),{includeMetadataChanges:true},s=>{
     Object.keys(P).forEach(k=>{if(P[k].village===v)delete P[k]});
     s.docs.forEach(d=>P[d.id]={...d.data(),id:d.id,pend:d.metadata.hasPendingWrites});
-    if(!s.metadata.fromCache){got.add(v);if(got.size===me.villages.length&&!localStorage.getItem(key)){localStorage.setItem(key,"1");disableNetwork(db)}}
+    if(!s.metadata.fromCache){got.add(v);if(got.size===vs.length&&!localStorage.getItem(key)){localStorage.setItem(key,"1");disableNetwork(db)}}
     if(!sel)render()},e=>{msg="Accès refusé ou erreur : "+e.code;render()})));
   render()});
 function render(){const m=$("m"),b=$("bar");$("lo").style.display=auth.currentUser?"":"none";b.hidden=true;
