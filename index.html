@@ -2,7 +2,7 @@
 <html lang="fr"><head><meta charset="utf-8"><title>U.INTER.CC-CI AGENT</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#2e7d32">
-<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <style>
 :root{--bg:#f4f6f2;--card:#fff;--tx:#1d2a1f;--mu:#6b7a6d;--pr:#2e7d32;--rd:#c62828;--bd:#dde4dc}
 @media (prefers-color-scheme:dark){:root{--bg:#121712;--card:#1c241d;--tx:#e8efe8;--mu:#93a395;--pr:#66bb6a;--rd:#ef5350;--bd:#2c382d;color-scheme:dark}}
@@ -64,5 +64,7 @@ W({render,get sel(){return sel},set sel(v){sel=v},get qs(){return qs},set qs(v){
   catch(e){r="Échec : données conservées sur le téléphone"}
   finally{await disableNetwork(db);render();if(r!=="Synchronisé")$("st").textContent=r}},
  seed:async()=>{const S=[["P001","Kouassi Yao","Adjehililie"],["P002","Konan Aya","Adjehililie"],["P003","Traoré Moussa","Adjehililie"],["P004","N’Guessan Akissi","Zébra"],["P005","Bamba Salif","Zébra"],["P006","Koffi Ama","Zébra"]];
-  try{for(const [c,n,v] of S)await setDoc(doc(db,"producteurs",c),{code:c,nom:n,village:v});msg="6 producteurs créés."}catch(e){msg="Erreur : "+e.code}render()}});
+  msg="Création en cours…";render();
+  try{await Promise.race([Promise.all(S.map(([c,n,v])=>setDoc(doc(db,"producteurs",c),{code:c,nom:n,village:v}))),new Promise((_,j)=>setTimeout(()=>j({code:"délai dépassé : Internet ou bloqueur de publicités"}),15000))]);msg="6 producteurs créés."}catch(e){msg="Erreur : "+(e.code||e.message)}
+  render()}});
 </script></body></html>
