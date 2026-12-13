@@ -46,7 +46,7 @@ onAuthStateChanged(auth,async u=>{
     if(!sel)render()},e=>{msg="Accès refusé ou erreur : "+e.code;render()})));
   render()});
 function render(){const m=$("m"),b=$("bar");$("lo").style.display=auth.currentUser?"":"none";b.hidden=true;
-  if(!auth.currentUser){m.innerHTML=`<div class="c"><h3>Connexion</h3>${msg?`<p class="ko">${esc(msg)}</p>`:""}<input id="em" type="email" placeholder="E-mail"><input id="pw" type="password" placeholder="Mot de passe"><button class="b" onclick="login()">Se connecter</button><p class="mu">La première connexion nécessite Internet.</p></div>`;return}
+  if(!auth.currentUser){m.innerHTML=`<div class="c"><h3>Connexion</h3>${msg?`<p class="ko">${esc(msg)}</p>`:""}<input id="em" type="text" autocapitalize="none" placeholder="E-mail ou identifiant"><input id="pw" type="password" placeholder="Mot de passe"><button class="b" onclick="login()">Se connecter</button><p class="mu">La première connexion nécessite Internet.</p></div>`;return}
   if(!me){m.innerHTML=`<div class="c ko">${esc(msg||"Chargement…")}</div>`;return}
   if(me.role==="admin"){m.innerHTML=`<div class="c"><b>${esc(me.nom||"Administrateur")}</b><p class="mu">La plateforme ADMIN complète arrive à l’étape suivante. Pour tester maintenant :</p><button class="b" onclick="seed()">Créer 6 producteurs d’exemple</button><p>${esc(msg)}</p></div>`;return}
   if(!["agent","superviseur"].includes(me.role)){m.innerHTML=`<div class="c">Rôle « ${esc(me.role)} » : application dédiée à venir.</div>`;return}
@@ -57,7 +57,7 @@ function render(){const m=$("m"),b=$("bar");$("lo").style.display=auth.currentUs
   return `<div class="c" onclick="sel='${esc(p.id)}';render()"><div class="row"><b>${esc(p.nom)}</b><span class="tag">${esc(p.village)}${p.pend?" · à synchroniser":""}</span></div><div class="mu">${esc(p.id)} · ${pc}% complet</div><div class="bar"><i style="width:${pc}%"></i></div></div>`}).join("")||'<div class="c mu">Aucun producteur téléchargé. Appuyez sur SYNCHRONISER avec Internet.</div>')}
 const W=o=>Object.assign(window,o);
 W({render,get sel(){return sel},set sel(v){sel=v},get qs(){return qs},set qs(v){qs=v},
- login:async()=>{try{await signInWithEmailAndPassword(auth,$("em").value.trim(),$("pw").value)}catch(e){msg="Connexion impossible : "+e.code;render()}},
+ login:async()=>{try{let e=$("em").value.trim();if(!e.includes("@"))e+="@uinter.app";await signInWithEmailAndPassword(auth,e,$("pw").value)}catch(e){msg="Connexion impossible : "+e.code;render()}},
  out:()=>signOut(auth),
  saveP:()=>{const d={};F.forEach(([k])=>d[k]=$("f_"+k).value.trim());d.maj=serverTimestamp();d.majPar=me.uid;
   updateDoc(doc(db,"producteurs",sel),d).catch(e=>{msg="Écriture refusée : "+e.code;render()});sel=null;render()},

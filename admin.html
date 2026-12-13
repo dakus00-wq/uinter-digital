@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>U.INTER.CC-CI ADMIN</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f1f4f8;--card:#fff;--tx:#18222e;--mu:#657385;--pr:#1f5fa8;--ok:#2e7d32;--ac:#e08a00;--rd:#c62828;--bd:#dbe2ea}
+@media (prefers-color-scheme:dark){:root{--bg:#10161d;--card:#18212b;--tx:#e6edf5;--mu:#93a2b4;--pr:#6aa9ea;--ok:#66bb6a;--ac:#ffb74d;--rd:#ef5350;--bd:#27323f;color-scheme:dark}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px system-ui,sans-serif}
+header{background:var(--pr);color:#fff;padding:14px 16px;display:flex;justify-content:space-between}
+@media (prefers-color-scheme:dark){header{color:#10161d}}header a{color:inherit}
+nav{display:flex;gap:4px;overflow-x:auto;background:var(--card);border-bottom:1px solid var(--bd);padding:0 8px}
+nav button{border:0;background:none;color:var(--mu);padding:12px;font-size:14px;white-space:nowrap;border-bottom:3px solid transparent}nav button.on{color:var(--pr);font-weight:700;border-color:var(--pr)}
+main{max-width:920px;margin:0 auto;padding:14px}.c{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;margin-bottom:12px}
+.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px}.k{font-size:26px;font-weight:700}.mu{color:var(--mu);font-size:13px}.ko{color:var(--rd)}.okc{color:var(--ok)}
+.gauge{text-align:center}.gauge svg{width:84px;height:84px}
+button.b{background:var(--pr);color:#fff;border:0;border-radius:8px;padding:10px 14px;font-size:14px}@media (prefers-color-scheme:dark){button.b{color:#10161d}}
+input,select,textarea{padding:8px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);font-size:15px;max-width:100%;margin:3px 0}textarea{width:100%;font-family:monospace}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--bd);flex-wrap:wrap}
+.bar{height:8px;background:var(--bd);border-radius:4px;overflow:hidden;flex:1}.bar i{display:block;height:100%;background:var(--pr)}
+.tag{font-size:12px;padding:2px 8px;border-radius:10px;background:var(--bd)}.tw{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:13px}td,th{border-bottom:1px solid var(--bd);padding:6px;text-align:left;white-space:nowrap}
+label.v{display:inline-block;margin-right:10px}
+</style></head><body>
+<header><b>U.INTER.CC-CI ADMIN</b><a id="lo" href="#" style="display:none" onclick="out();return false">Quitter</a></header><nav id="nav"></nav><main id="m"></main>
+<script type="module">
+import {firebaseConfig} from "./firebase-config.js";
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import {getAuth,signInWithEmailAndPassword,signOut,onAuthStateChanged,createUserWithEmailAndPassword} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import {getFirestore,doc,getDoc,setDoc,updateDoc,addDoc,collection,getDocs,writeBatch,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
+const $=id=>document.getElementById(id),esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const F=[["code","Code"],["nom","Nom et prénoms"],["village","Village"],["section","Section"],["tel","Téléphone"],["cni","CNI"],["ccc","CCC"],["sup","Superficie"],["parc","Parcelles"],["gps","GPS"],["nais","Naissance"]];
+const AL={code:["code","codeproducteur","codeprod"],nom:["nom","nomprenoms","nometprenoms","producteur"],village:["village","localite"],section:["section"],tel:["tel","telephone","contact"],cni:["cni","numerocni"],ccc:["ccc","codeccc","numeroccc"],sup:["superficie","sup","surface"],parc:["parcelles","nombredeparcelles","nbparcelles"],gps:["gps","coordonnees","coordonneesgps"],nais:["naissance","datenaissance","datedenaissance"]};
+const ok=v=>v&&String(v).trim()!==""&&v!=="Non disponible",nz=s=>s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]/g,"");
+let me=null,U=[],P=[],V="d",msg="",CSV=null;
+const loadU=async()=>{U=(await getDocs(collection(db,"users"))).docs.map(d=>({id:d.id,...d.data()}))};
+const loadP=async()=>{P=(await getDocs(collection(db,"producteurs"))).docs.map(d=>({id:d.id,...d.data()}))};
+onAuthStateChanged(auth,async u=>{me=null;if(!u)return render();
+  try{const s=await getDoc(doc(db,"users",u.uid));if(!s.exists()||!s.data().actif||s.data().role!=="admin"){msg="Ce compte n’est pas administrateur.";await signOut(auth);return}
+  me={uid:u.uid,...s.data()};await Promise.all([loadU(),loadP()])}catch(e){msg="Erreur : "+(e.code||e.message)}render()});
+const gauge=(l,v)=>{const r=34,c=2*Math.PI*r,col=v>=80?"var(--ok)":v>=50?"var(--ac)":"var(--rd)";return `<div class="c gauge"><svg viewBox="0 0 84 84"><circle cx="42" cy="42" r="34" fill="none" stroke="var(--bd)" stroke-width="9"/><circle cx="42" cy="42" r="34" fill="none" stroke="${col}" stroke-width="9" stroke-dasharray="${c*v/100} ${c}" transform="rotate(-90 42 42)"/><text x="42" y="47" text-anchor="middle" font-size="16" font-weight="700" fill="var(--tx)">${v}%</text></svg><div class="mu">${l}</div></div>`};
+const villages=()=>[...new Set(P.map(p=>p.village).filter(Boolean))].sort();
+function dash(){const N=P.length;if(!N)return '<div class="c">Aucun producteur. Utilisez « Import RMG ».</div>';const vc={};P.forEach(p=>{const v=p.village||"—";vc[v]=(vc[v]||0)+1});
+ return `<div class="g"><div class="c"><div class="k">${N}</div><div class="mu">Producteurs</div></div><div class="c"><div class="k">${Object.keys(vc).length}</div><div class="mu">Villages</div></div><div class="c"><div class="k">${U.filter(u=>u.role==="agent"&&u.actif).length}</div><div class="mu">Agents actifs</div></div></div><h3>Complétude par information</h3><div class="g">${F.slice(4).map(([k,l])=>gauge(l,Math.round(P.filter(p=>ok(p[k])).length/N*100))).join("")}</div><div class="c"><b>Producteurs par village</b>${Object.keys(vc).map(k=>`<div class="row"><span style="width:120px">${esc(k)}</span><div class="bar"><i style="width:${Math.round(vc[k]/N*100)}%"></i></div><b>${vc[k]}</b></div>`).join("")}</div>`}
+function agents(){const vl=villages();
+ return `${msg?`<div class="c ${msg.startsWith("Erreur")?"ko":"okc"}">${esc(msg)}</div>`:""}<div class="c"><b>Créer un compte</b><br><input id="un" placeholder="Nom et prénoms"><br><input id="ui" placeholder="Identifiant (ex. kouassi.yao) ou e-mail" autocapitalize="none"><br><input id="up" type="text" placeholder="Mot de passe provisoire (6 caractères min.)"><br><select id="ur"><option value="agent">Agent</option><option value="superviseur">Superviseur</option><option value="acheteur">Acheteur</option></select><p class="mu">Villages affectés :</p>${vl.length?vl.map(v=>`<label class="v"><input type="checkbox" class="nv" value="${esc(v)}"> ${esc(v)}</label>`).join(""):'<span class="mu">Importez d’abord le RMG pour choisir des villages.</span>'}<br><br><button class="b" onclick="addU()">Créer le compte</button><p class="mu">L’identifiant sans « @ » devient identifiant@uinter.app. L’agent se connecte avec cet identifiant.</p></div><div class="c"><b>Comptes</b>${U.map(u=>`<div class="row" style="display:block"><b>${esc(u.nom)}</b> <span class="tag">${esc(u.role)}</span> <span class="mu">${esc(u.email||"")}</span> ${u.actif?"":'<span class="ko">désactivé</span>'}${u.id===me.uid?"":`<div>${vl.map(v=>`<label class="v"><input type="checkbox" class="uv" data-u="${u.id}" value="${esc(v)}" ${(u.villages||[]).includes(v)?"checked":""}> ${esc(v)}</label>`).join("")}</div><button class="b" onclick="saveV('${u.id}')">Enregistrer les villages</button> <button class="b" style="background:var(--mu)" onclick="tgl('${u.id}',${!u.actif})">${u.actif?"Désactiver":"Réactiver"}</button>`}</div>`).join("")}</div>`}
+function recs(){const by={};P.forEach(p=>by[p.code||p.id]=p);const seen={};return CSV.r.map(row=>{const o={};CSV.m.forEach((f,i)=>{if(f)o[f]=row[i]||""});let st="new";const ch=[],bad=[];
+ if(!ok(o.code))st="nocode";else if(seen[o.code])st="dup";else{seen[o.code]=1;const e=by[o.code];if(e){st="same";F.forEach(([k,l])=>{if(ok(o[k])&&o[k]!==e[k]){ch.push(l);st="upd"}})}}
+ if(ok(o.tel)&&!/^\d{10}$/.test(o.tel.replace(/\s/g,"")))bad.push("téléphone");if(ok(o.sup)&&isNaN(parseFloat(o.sup)))bad.push("superficie");return{o,st,ch,bad}})}
+function imp(){let h=(msg?`<div class="c ${msg.startsWith("Erreur")?"ko":"okc"}">${esc(msg)}</div>`:"")+`<div class="c"><b>Importer le RMG (CSV)</b><p class="mu">Fichier CSV exporté d’Excel. Rien n’est enregistré avant votre validation ; aucun producteur n’est jamais supprimé.</p><input type="file" accept=".csv,.txt" onchange="fl(this)"><br><textarea id="tx" rows="3" placeholder="…ou collez le contenu ici" oninput="ld(this.value)"></textarea></div>`;
+ if(CSV){const R=recs(),c=s=>R.filter(r=>r.st===s).length;h+=`<div class="c"><b>Aperçu</b><p class="mu">Colonnes :</p>${CSV.h.map((x,i)=>`<div class="row"><span>${esc(x)}</span><select onchange="mp(${i},this.value)"><option value="">— ignorer —</option>${F.map(([k,l])=>`<option value="${k}" ${CSV.m[i]===k?"selected":""}>${l}</option>`).join("")}</select></div>`).join("")}<div class="g" style="margin-top:10px"><div class="c"><div class="k">${c("new")}</div><div class="mu">Nouveaux</div></div><div class="c"><div class="k">${c("upd")}</div><div class="mu">Modifiés</div></div><div class="c"><div class="k">${c("same")}</div><div class="mu">Inchangés</div></div><div class="c"><div class="k ko">${c("dup")+c("nocode")}</div><div class="mu">Doublons / sans code</div></div><div class="c"><div class="k ko">${R.filter(r=>r.bad.length).length}</div><div class="mu">Formats à vérifier</div></div></div><div class="tw"><table><tr><th>Statut</th><th>Code</th><th>Nom</th><th>Remarques</th></tr>${R.slice(0,200).map(r=>`<tr><td>${{new:"Nouveau",upd:"Modifié",same:"Inchangé",dup:"Doublon",nocode:"Sans code"}[r.st]}</td><td>${esc(r.o.code)}</td><td>${esc(r.o.nom)}</td><td class="ko">${r.bad.length?"Format : "+r.bad.join(", "):""}</td></tr>`).join("")}</table></div><br><button class="b" onclick="doImp()">Valider l’importation</button></div>`}return h}
+function render(){const m=$("m");$("lo").style.display=auth.currentUser?"":"none";
+ if(!me){$("nav").innerHTML="";m.innerHTML=`<div class="c"><h3>Connexion administrateur</h3>${msg?`<p class="ko">${esc(msg)}</p>`:""}<input id="em" placeholder="E-mail" autocapitalize="none"><br><input id="pw" type="password" placeholder="Mot de passe"><br><br><button class="b" onclick="login()">Se connecter</button></div>`;return}
+ $("nav").innerHTML=[["d","Tableau de bord"],["a","Agents et comptes"],["i","Import RMG"]].map(([k,l])=>`<button class="${V===k?"on":""}" onclick="go('${k}')">${l}</button>`).join("");
+ m.innerHTML={d:dash,a:agents,i:imp}[V]()}
+Object.assign(window,{render,
+ go:v=>{V=v;msg="";render()},out:()=>signOut(auth),
+ login:async()=>{try{msg="";await signInWithEmailAndPassword(auth,$("em").value.trim(),$("pw").value)}catch(e){msg="Connexion impossible : "+e.code;render()}},
+ addU:async()=>{const n=$("un").value.trim(),i=$("ui").value.trim(),pw=$("up").value,role=$("ur").value,v=[...document.querySelectorAll(".nv:checked")].map(x=>x.value);
+  if(!n||!i||pw.length<6){msg="Erreur : nom, identifiant et mot de passe (6 caractères min.) obligatoires.";return render()}
+  const email=i.includes("@")?i:i+"@uinter.app";msg="Création en cours…";render();
+  try{const a2=getAuth(initializeApp(firebaseConfig,"sec"+Date.now())),cr=await createUserWithEmailAndPassword(a2,email,pw);
+   await setDoc(doc(db,"users",cr.user.uid),{nom:n,role,villages:v,actif:true,email,cree:serverTimestamp()});await signOut(a2);await loadU();msg="Compte créé : "+email}
+  catch(e){msg="Erreur : "+(e.code||e.message)}render()},
+ saveV:async id=>{const v=[...document.querySelectorAll('.uv[data-u="'+id+'"]:checked')].map(x=>x.value);try{await updateDoc(doc(db,"users",id),{villages:v});await loadU();msg="Villages enregistrés."}catch(e){msg="Erreur : "+(e.code||e.message)}render()},
+ tgl:async(id,a)=>{try{await updateDoc(doc(db,"users",id),{actif:a});await loadU();msg=a?"Compte réactivé.":"Compte désactivé."}catch(e){msg="Erreur : "+(e.code||e.message)}render()},
+ fl:el=>{const f=el.files[0];if(!f)return;const r=new FileReader();r.onload=()=>ld(r.result);r.readAsText(f)},
+ ld:t=>{const l=t.split(/\r?\n/).filter(x=>x.trim());if(l.length<2){CSV=null;return render()}const s=[";","\t",","].find(d=>l[0].includes(d))||",";
+  const r=l.map(x=>x.split(s).map(c=>c.trim().replace(/^"|"$/g,"")));CSV={h:r[0],r:r.slice(1),m:r[0].map(h=>{const k=nz(h);return (F.find(([f])=>(AL[f]||[]).includes(k))||[""])[0]})};render()},
+ mp:(i,v)=>{CSV.m[i]=v;render()},
+ doImp:async()=>{const R=recs();let n=0,u=0,x=0;const ops=[];R.forEach(r=>{if(r.st==="new"||r.st==="upd"){const d={};F.forEach(([k])=>{if(ok(r.o[k]))d[k]=r.o[k]});ops.push([r.o.code,d]);r.st==="new"?n++:u++}else if(r.st!=="same")x++});
+  msg="Importation en cours…";render();
+  try{for(let i=0;i<ops.length;i+=400){const b=writeBatch(db);ops.slice(i,i+400).forEach(([c,d])=>b.set(doc(db,"producteurs",c.replace(/\//g,"-")),{...d,code:c},{merge:true}));await b.commit()}
+   await addDoc(collection(db,"importations"),{date:serverTimestamp(),par:me.uid,nouveaux:n,modifies:u,ignores:x});await loadP();CSV=null;msg=`Importation terminée : ${n} nouveaux, ${u} mis à jour, ${x} ignorés.`}
+  catch(e){msg="Erreur : "+(e.code||e.message)}render()}});
+</script></body></html>
